@@ -35,6 +35,27 @@
 
     <!-- ДОБАВЬТЕ ЭТОТ БЛОК АВТОРИЗАЦИИ -->
     <div class="auth-container">
+        <!-- В header, внутри auth-container -->
+<div class="auth-container">
+    <input type="email" id="emailInput" placeholder="Email" style="margin-right: 5px;">
+    <input type="password" id="passwordInput" placeholder="Пароль" style="margin-right: 5px;">
+    <button id="emailBtn" class="auth-btn">Войти</button>
+    <button id="googleBtn" class="auth-btn">Google</button>
+    <button id="githubBtn" class="auth-btn">GitHub</button>
+    <span id="userStatus" class="user-status"></span>
+</div>
+
+<!-- В main, после блока hero -->
+<section class="tours-management" style="margin-top: 40px; padding: 20px; background: #f9f9f9; border-radius: 8px;">
+    <h2>Добавить новый тур</h2>
+    <input type="text" id="tourPlace" placeholder="Место назначения" style="margin: 5px; padding: 8px;">
+    <input type="datetime-local" id="tourTime" style="margin: 5px; padding: 8px;">
+    <input type="number" id="tourPrice" placeholder="Цена" style="margin: 5px; padding: 8px;">
+    <button id="addTourBtn" style="padding: 8px 15px; background: #111; color: #fff; border: none; cursor: pointer;">Добавить</button>
+
+    <h2 style="margin-top: 30px;">Доступные туры</h2>
+    <div id="toursList" style="display: grid; gap: 15px; margin-top: 15px;"></div>
+</section>
         <button id="googleBtn" class="auth-btn">Google</button>
         <button id="githubBtn" class="auth-btn">GitHub</button>
         <span id="userStatus" class="user-status"></span>
@@ -83,5 +104,71 @@
 
     <!-- Подключение внешнего файла JavaScript -->
     <script src="script.js"></script>
+    <script type="module">
+        import { initializeApp } from "firebase/app";
+import { getAuth, signInWithPopup, GoogleAuthProvider, GithubAuthProvider, signInWithEmailAndPassword, onAuthStateChanged } from "firebase/auth";
+import { getFirestore, collection, addDoc, onSnapshot } from "firebase/firestore";
+
+// Конфигурация вашего проекта my-1-694bb
+const firebaseConfig = {
+  apiKey: "ВАШ_API_KEY",
+  authDomain: "my-1-694bb.firebaseapp.com",
+  projectId: "my-1-694bb",
+  storageBucket: "my-1-694bb.firebasestorage.app",
+  messagingSenderId: "846280669955",
+  appId: "ВАШ_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// --- АВТОРИЗАЦИЯ ---
+document.getElementById('googleBtn').addEventListener('click', () => signInWithPopup(auth, new GoogleAuthProvider()));
+document.getElementById('githubBtn').addEventListener('click', () => signInWithPopup(auth, new GithubAuthProvider()));
+document.getElementById('emailBtn').addEventListener('click', () => {
+    const email = document.getElementById('emailInput').value;
+    const password = document.getElementById('passwordInput').value;
+    signInWithEmailAndPassword(auth, email, password).catch(err => alert("Ошибка: " + err.message));
+});
+
+onAuthStateChanged(auth, user => {
+    const status = document.getElementById('userStatus');
+    status.textContent = user ? `Привет, ${user.displayName || user.email}` : 'Войдите в систему';
+});
+
+// --- РАБОТА С ТУРАМИ (Cloud Firestore) ---
+const toursCollection = collection(db, "tours");
+
+// Добавление тура
+document.getElementById('addTourBtn').addEventListener('click', async () => {
+    const place = document.getElementById('tourPlace').value;
+    const time = document.getElementById('tourTime').value;
+    const price = document.getElementById('tourPrice').value;
+
+    if (place && time && price) {
+        await addDoc(toursCollection, { place, time, price: Number(price) });
+        alert("Тур успешно добавлен!");
+    } else {
+        alert("Заполните все поля!");
+    }
+});
+
+// Вывод туров в реальном времени
+onSnapshot(toursCollection, (snapshot) => {
+    const listDiv = document.getElementById('toursList');
+    listDiv.innerHTML = '';
+    snapshot.forEach((doc) => {
+        const tour = doc.data();
+        listDiv.innerHTML += `
+            <div style="padding: 15px; border: 1px solid #ddd; border-radius: 5px; background: #fff;">
+                <strong>${tour.place}</strong> <br>
+                Время: ${new Date(tour.time).toLocaleString()} <br>
+                Цена: ${tour.price} руб.
+            </div>
+        `;
+    });
+});
+    </script>
 </body>
 </html>
